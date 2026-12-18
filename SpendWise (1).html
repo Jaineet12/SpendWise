@@ -1,0 +1,466 @@
+<title>SpendWise</title>
+<meta name="claude:search" content="SpendWise is a personal expense tracker and savings planner. Sign up or log in, enter your monthly income, fixed expenses and risk appetite, and it suggests how much to save and where to invest, with projected returns over your chosen years. Clean finance dashboard in rupees; similar to a budgeting and SIP calculator app.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one calm column on phones, two-column workspace (inputs left, plan right) on wide screens. */
+:root{
+  --bg:#F2F5F7; --surface:#FFFFFF; --ink:#0F2236; --muted:#5B6B7B; --line:#DCE3E9;
+  --accent:#0B7A75; --accent-ink:#FFFFFF; --warn:#B4580A; --good:#1B7F4B; --bad:#B3261E;
+  --a-eq:#0B7A75; --a-debt:#3B6FB6; --a-gold:#C28A1A; --a-fd:#7A8A99;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif; --font-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B141C; --surface:#121F2A; --ink:#E6EEF4; --muted:#9AAAB8; --line:#243543;
+  --accent:#3FC1B8; --accent-ink:#04201E; --warn:#F0A35E; --good:#5CC98A; --bad:#F28B82;
+  --a-eq:#3FC1B8; --a-debt:#7FA6E0; --a-gold:#E3B655; --a-fd:#8FA0AF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B141C; --surface:#121F2A; --ink:#E6EEF4; --muted:#9AAAB8; --line:#243543;
+  --accent:#3FC1B8; --accent-ink:#04201E; --warn:#F0A35E; --good:#5CC98A; --bad:#F28B82;
+  --a-eq:#3FC1B8; --a-debt:#7FA6E0; --a-gold:#E3B655; --a-fd:#8FA0AF; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:1.15rem} h3{font-size:1rem}
+.wrap{max-width:1080px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-weight:700;font-size:1.25rem}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:1rem}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.num{font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:6px 10px;font-size:.85rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.stack{display:flex;flex-direction:column;gap:16px}
+/* auth */
+.auth{max-width:420px;margin:8vh auto 0}
+.auth .card{margin-top:20px}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tabs button{flex:1;padding:9px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.field{margin-bottom:12px}
+.err{color:var(--bad);min-height:1.4em;font-size:.88rem}
+/* app */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:560px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.tile .v{font-family:var(--font-head);font-size:1.3rem;font-weight:600;overflow-wrap:anywhere}
+.tile .l{font-size:.8rem;color:var(--muted)}
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.1fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:8px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.row .x{grid-column:2;justify-self:end}}
+.x{background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:1.2rem;padding:4px 8px;border-radius:6px}
+.x:hover{color:var(--bad)}
+.risk{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.risk label{margin:0;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;color:var(--ink);display:block;height:100%}
+.risk input{display:none}
+.risk label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.risk label:has(input:focus-visible){outline:2px solid var(--accent)}
+.risk b{display:block;font-family:var(--font-head)} .risk span{font-size:.8rem;color:var(--muted)}
+@media(max-width:520px){.risk{grid-template-columns:1fr}}
+.two{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%}
+.legend{display:grid;gap:6px;margin-top:12px}
+.legend div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.9rem}
+.dot{width:12px;height:12px;border-radius:3px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:480px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:var(--bg);border-radius:0 8px 8px 0;font-size:.9rem}
+.note.good{border-color:var(--good)}
+ul.tips{margin:8px 0 0;padding-left:18px} ul.tips li{margin-bottom:6px}
+.chartbox{width:100%}
+svg text{fill:var(--muted);font-size:11px;font-family:var(--font-body)}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;color:var(--muted);margin-top:8px}
+.keys span{display:inline-flex;align-items:center;gap:6px}
+.keys i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.three{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.prev{margin:10px 0 0;font-size:.92rem}
+.tabs-row td button{white-space:nowrap}
+.lnk{background:transparent;border:0;color:var(--accent);cursor:pointer;font-weight:600;padding:2px 6px}
+.cur td{font-weight:600}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style>
+
+<div class="wrap" id="root"></div>
+
+<script>
+//#logic-start
+const ASSETS={
+  eq:{name:'Equity index fund (Nifty 50 / Sensex)',low:6,exp:12,high:16,col:'--a-eq'},
+  debt:{name:'PPF / debt mutual fund',low:6.5,exp:7.1,high:7.6,col:'--a-debt'},
+  gold:{name:'Gold (Sovereign Gold Bond / gold ETF)',low:5,exp:8,high:11,col:'--a-gold'},
+  fd:{name:'Fixed deposit / liquid fund',low:6,exp:6.5,high:7,col:'--a-fd'}
+};
+const MIX={cons:{eq:20,debt:40,gold:10,fd:30},mod:{eq:50,debt:30,gold:10,fd:10},agg:{eq:80,debt:15,gold:5,fd:0}};
+const RISK={cons:['Conservative','Protect capital, accept lower growth'],mod:['Moderate','Balance growth and stability'],agg:['Aggressive','Chase growth, ride out dips']};
+const CATS={Housing:30,Food:15,Transport:10,Utilities:5,'EMI / Loans':15,Insurance:10,Lifestyle:10,Other:5};
+const NO_CUT=['Insurance','EMI / Loans'];
+const SAVINGS_RATE=3; // plain savings account, % a year
+const num=v=>{v=parseFloat(v);return isFinite(v)&&v>0?v:0};
+function fv(P,ratePct,years){const r=ratePct/100/12,n=Math.round(years*12);return r?P*((Math.pow(1+r,n)-1)/r)*(1+r):P*n}
+function calc(p){
+  const income=num(p.income), exp=p.expenses.reduce((s,e)=>s+num(e.amt),0), surplus=income-exp;
+  const efTarget=exp*6, efGap=Math.max(0,efTarget-num(p.ef));
+  const pos=Math.max(0,surplus);
+  const toEF=efGap>0?pos*0.4:0, toInvest=pos-toEF;
+  const efMonths=toEF>0?Math.ceil(efGap/toEF):0;
+  const mix=MIX[p.risk], parts=Object.keys(ASSETS).map(k=>({k,pct:mix[k],amt:toInvest*mix[k]/100}));
+  const series=(rk)=>t=>parts.reduce((s,a)=>s+fv(a.amt,ASSETS[a.k][rk],t),0);
+  const exp_=series('exp'),low=series('low'),high=series('high');
+  const yrs=Math.max(1,Math.min(40,Math.round(num(p.years))||10));
+  const blended=parts.reduce((s,a)=>s+a.pct*ASSETS[a.k].exp,0)/100;
+  // where to cut
+  const cuts=[];const byCat={};
+  p.expenses.forEach(e=>{byCat[e.cat]=(byCat[e.cat]||0)+num(e.amt)});
+  Object.keys(byCat).forEach(c=>{
+    const bench=CATS[c]; if(!bench||!income||NO_CUT.includes(c))return;
+    const limit=income*bench/100;
+    if(byCat[c]>limit*1.05)cuts.push({cat:c,spend:byCat[c],limit,save:byCat[c]-limit,pct:byCat[c]/income*100,bench});
+  });
+  cuts.sort((a,b)=>b.save-a.save);
+  const cutTotal=cuts.reduce((s,c)=>s+c.save,0);
+  return {income,exp,surplus,rate:income?surplus/income*100:0,efTarget,efGap,toEF,toInvest,efMonths,parts,yrs,blended,cuts,cutTotal,
+    at:t=>({exp:exp_(t),low:low(t),high:high(t),invested:toInvest*12*t,bank:fv(toInvest,SAVINGS_RATE,t)})};
+}
+function monthStats(p){
+  const months=p.months||{}, keys=Object.keys(months).sort();
+  let run=num(p.opening);
+  const rows=keys.map(k=>{
+    const m=months[k], income=num(m.income), spent=num(m.fixed)+num(m.other), saved=income-spent;
+    run+=saved;return {k,income,spent,saved,bal:run};
+  });
+  const total=rows.reduce((s,r)=>s+r.saved,0);
+  return {rows,total,have:num(p.opening)+total,avg:rows.length?total/rows.length:0};
+}
+//#logic-end
+
+const $=s=>document.querySelector(s);
+const inr=n=>(n<0&&Math.round(n)!==0?'−':'')+'₹'+Math.round(Math.abs(n)).toLocaleString('en-IN');
+const compact=n=>n>=1e7?'₹'+(n/1e7).toFixed(2)+' Cr':n>=1e5?'₹'+(n/1e5).toFixed(2)+' L':inr(n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,8);
+
+/* storage: localStorage with in-memory fallback */
+const mem={};
+const store={
+  get(k){try{const v=localStorage.getItem(k);return v===null?(mem[k]??null):JSON.parse(v)}catch(e){return mem[k]??null}},
+  set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
+};
+async function hash(pw,salt){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pw));
+    return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=5381;const s=salt+':'+pw;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'x'+h}
+}
+const users=()=>store.get('sw_users')||{};
+let current=null, mode='login';
+
+function defaults(){
+  return {income:60000,ef:20000,risk:'mod',years:10,sample:true,expenses:[
+    {id:uid(),name:'Rent',cat:'Housing',amt:18000},
+    {id:uid(),name:'Groceries and eating out',cat:'Food',amt:8000},
+    {id:uid(),name:'Metro and fuel',cat:'Transport',amt:3000},
+    {id:uid(),name:'Electricity, internet, phone',cat:'Utilities',amt:3500},
+    {id:uid(),name:'Health insurance',cat:'Insurance',amt:2500},
+    {id:uid(),name:'Shopping and subscriptions',cat:'Lifestyle',amt:9000}]};
+}
+function save(){const u=users();if(current&&u[current]){u[current].profile=profile;store.set('sw_users',u)}}
+let profile=null;
+
+/* ---------- auth view ---------- */
+function showAuth(){
+  $('#root').innerHTML=`
+  <div class="auth">
+    <div class="brand"><span class="logo">₹</span>SpendWise</div>
+    <p class="muted" style="margin:8px 0 0">Tell it your income and fixed expenses. It shows how much to save, where to put it, and what it could grow to.</p>
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-login" aria-selected="${mode==='login'}">Log in</button>
+        <button role="tab" id="tab-signup" aria-selected="${mode==='signup'}">Sign up</button>
+      </div>
+      <form id="authform" novalidate>
+        ${mode==='signup'?`<div class="field"><label for="a-name">Name</label><input id="a-name" autocomplete="name"></div>`:''}
+        <div class="field"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email"></div>
+        <div class="field"><label for="a-pw">Password${mode==='signup'?' (6+ characters)':''}</label><input id="a-pw" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}"></div>
+        <div class="err" id="a-err" role="alert"></div>
+        <button class="btn" style="width:100%">${mode==='signup'?'Create account':'Log in'}</button>
+      </form>
+      <p class="muted small" style="margin:14px 0 0">Accounts and numbers are stored in this browser. Several people can have separate accounts on the same device.</p>
+    </div>
+  </div>`;
+  $('#tab-login').onclick=()=>{mode='login';showAuth()};
+  $('#tab-signup').onclick=()=>{mode='signup';showAuth()};
+  $('#authform').onsubmit=async ev=>{
+    ev.preventDefault();
+    const email=$('#a-email').value.trim().toLowerCase(), pw=$('#a-pw').value, err=$('#a-err');
+    const name=mode==='signup'?$('#a-name').value.trim():'';
+    if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Enter a valid email address.';return}
+    if(mode==='signup'){
+      if(!name){err.textContent='Enter your name.';return}
+      if(pw.length<6){err.textContent='Password needs at least 6 characters.';return}
+      const u=users();
+      if(u[email]){err.textContent='That email already has an account. Log in instead.';return}
+      const salt=uid()+uid();
+      u[email]={name,salt,hash:await hash(pw,salt),profile:defaults()};
+      store.set('sw_users',u);
+    }else{
+      const u=users()[email];
+      if(!u||u.hash!==await hash(pw,u.salt)){err.textContent='Email or password is incorrect.';return}
+    }
+    store.set('sw_session',email);openApp(email);
+  };
+}
+function openApp(email){
+  const u=users()[email];if(!u){showAuth();return}
+  current=email;profile=u.profile;
+  if(!profile.months)profile.months={};
+  if(profile.opening==null)profile.opening=0;
+  sel=null;showApp(u.name);
+}
+function logout(){store.del('sw_session');current=null;profile=null;mode='login';showAuth()}
+
+/* ---------- app view ---------- */
+function showApp(name){
+  $('#root').innerHTML=`
+  <div class="top">
+    <div class="brand"><span class="logo">₹</span>SpendWise</div>
+    <div class="who"><span class="muted small" style="overflow-wrap:anywhere">Signed in as <b style="color:var(--ink)">${esc(name)}</b></span><button class="btn ghost sm" id="logout">Log out</button></div>
+  </div>
+  <div class="grid">
+    <div class="stack">
+      <section class="card" aria-labelledby="h-inc">
+        <h2 id="h-inc">Monthly income</h2>
+        <p class="muted small" style="margin:4px 0 12px">Take-home pay after tax. Change it whenever it changes.</p>
+        <label for="income">Income per month (₹)</label>
+        <input id="income" type="number" min="0" inputmode="numeric">
+        <div id="sample" class="note" style="margin-top:12px" hidden>These are sample numbers so you can see how the plan works. Replace them with your own.</div>
+      </section>
+      <section class="card" aria-labelledby="h-exp">
+        <h2 id="h-exp">Fixed monthly expenses</h2>
+        <p class="muted small" style="margin:4px 0 12px">Rent, bills, EMIs, insurance and anything else you pay every month.</p>
+        <div id="exprows"></div>
+        <button class="btn ghost sm" id="addexp">+ Add expense</button>
+      </section>
+      <section class="card" aria-labelledby="h-risk">
+        <h2 id="h-risk">Risk appetite and goal</h2>
+        <fieldset style="border:0;padding:0;margin:12px 0" aria-label="Risk appetite">
+          <div class="risk" id="risk"></div>
+        </fieldset>
+        <div class="two">
+          <div><label for="years">Invest for (years)</label><input id="years" type="number" min="1" max="40" inputmode="numeric"></div>
+          <div><label for="ef">Emergency savings so far (₹)</label><input id="ef" type="number" min="0" inputmode="numeric"></div>
+        </div>
+      </section>
+    </div>
+    <div class="stack"><section class="card" id="months" aria-labelledby="h-months"></section><div class="stack" id="plan"></div></div>
+  </div>`;
+  $('#logout').onclick=logout;
+  $('#income').value=profile.income;$('#years').value=profile.years;$('#ef').value=profile.ef;
+  $('#sample').hidden=!profile.sample;
+  $('#income').oninput=e=>{profile.income=e.target.value;touch()};
+  $('#years').oninput=e=>{profile.years=e.target.value;touch()};
+  $('#ef').oninput=e=>{profile.ef=e.target.value;touch()};
+  $('#addexp').onclick=()=>{profile.expenses.push({id:uid(),name:'',cat:'Other',amt:0});renderExp();touch();
+    const r=document.querySelectorAll('.row input[data-f="name"]');r[r.length-1]?.focus()};
+  $('#risk').innerHTML=Object.keys(RISK).map(k=>`<label><input type="radio" name="risk" value="${k}" ${profile.risk===k?'checked':''}><b>${RISK[k][0]}</b><span>${RISK[k][1]}</span></label>`).join('');
+  $('#risk').onchange=e=>{profile.risk=e.target.value;touch()};
+  renderExp();renderMonths();renderPlan();
+}
+
+/* ---------- month by month ---------- */
+let sel=null;
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthLabel=k=>{const p=k.split('-');return MN[+p[1]-1]+' '+p[0]};
+const thisMonth=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const fixedTotal=()=>profile.expenses.reduce((s,e)=>s+num(e.amt),0);
+function renderMonths(){
+  if(!sel)sel=thisMonth();
+  const rec=profile.months[sel]||{income:profile.income,fixed:fixedTotal(),other:0};
+  $('#months').innerHTML=`
+    <h2 id="h-months">Month by month</h2>
+    <p class="muted small" style="margin:4px 0 12px">Record what you actually earned and spent in each month. SpendWise adds it up to show what you have saved so far.</p>
+    <div class="two" style="margin-bottom:10px">
+      <div><label for="m-month">Month</label><input id="m-month" type="month" value="${sel}"></div>
+      <div><label for="m-open">Money you had before tracking (₹)</label><input id="m-open" type="number" min="0" inputmode="numeric" value="${profile.opening||0}"></div>
+    </div>
+    <div class="three">
+      <div><label for="m-inc">Income this month (₹)</label><input id="m-inc" type="number" min="0" inputmode="numeric" value="${rec.income}"></div>
+      <div><label for="m-fix">Fixed expenses paid (₹)</label><input id="m-fix" type="number" min="0" inputmode="numeric" value="${rec.fixed}"></div>
+      <div><label for="m-oth">Other spending (₹)</label><input id="m-oth" type="number" min="0" inputmode="numeric" value="${rec.other}"></div>
+    </div>
+    <p class="prev" id="m-prev" aria-live="polite"></p>
+    <div style="display:flex;gap:10px;align-items:center;margin:12px 0 4px;flex-wrap:wrap">
+      <button class="btn" id="m-save">${profile.months[sel]?'Update':'Save'} ${monthLabel(sel)}</button>
+      <span class="muted small" id="m-msg" role="status"></span>
+    </div>
+    <div id="msum"></div>`;
+  const prev=()=>{
+    const s=num($('#m-inc').value)-num($('#m-fix').value)-num($('#m-oth').value);
+    $('#m-prev').innerHTML=`You keep <b class="num" style="color:var(--${s<0?'bad':'good'})">${inr(s)}</b> in ${monthLabel(sel)}.`;
+  };
+  prev();
+  ['#m-inc','#m-fix','#m-oth'].forEach(id=>$(id).addEventListener('input',prev));
+  $('#m-month').onchange=e=>{if(!e.target.value)return;sel=e.target.value;renderMonths()};
+  $('#m-open').oninput=e=>{profile.opening=num(e.target.value);save();fillSummary()};
+  $('#m-save').onclick=()=>{
+    profile.months[sel]={income:num($('#m-inc').value),fixed:num($('#m-fix').value),other:num($('#m-oth').value)};
+    profile.sample=false;$('#sample').hidden=true;save();fillSummary();
+    $('#m-save').textContent='Update '+monthLabel(sel);
+    $('#m-msg').textContent='Saved.';
+  };
+  fillSummary();
+}
+function monthBars(rows){
+  const r=rows.slice(-12), W=640, H=170, L=8, R=8, T=22, B=24;
+  const maxPos=Math.max(0,...r.map(x=>x.saved)), maxNeg=Math.max(0,...r.map(x=>-x.saved));
+  const k=(H-T-B)/((maxPos+maxNeg)||1), zero=T+maxPos*k;
+  const slot=(W-L-R)/r.length, bw=Math.min(48,slot*.6);
+  const bars=r.map((x,i)=>{
+    const cx=L+slot*(i+.5), h=Math.abs(x.saved)*k, y=x.saved>=0?zero-h:zero;
+    return `<rect x="${cx-bw/2}" y="${y}" width="${bw}" height="${Math.max(1,h)}" rx="3" fill="var(${x.saved>=0?'--accent':'--bad'})"/>
+      <text x="${cx}" y="${x.saved>=0?y-5:y+h+13}" text-anchor="middle">${compact(x.saved)}</text>
+      <text x="${cx}" y="${H-6}" text-anchor="middle">${monthLabel(x.k).slice(0,3)}</text>`}).join('');
+  return `<svg class="chartbox" viewBox="0 0 ${W} ${H}" role="img" aria-label="Amount saved in each month"><line x1="${L}" x2="${W-R}" y1="${zero}" y2="${zero}" stroke="var(--line)"/>${bars}</svg>`;
+}
+function fillSummary(){
+  const st=monthStats(profile), el=$('#msum');
+  if(!st.rows.length){el.innerHTML=`<div class="note" style="margin-top:12px">No months saved yet. Fill in the figures above and press Save to start your running total.</div>`;return}
+  const rows=st.rows.slice().reverse().map(r=>`<tr class="${r.k===sel?'cur':''}"><td>${monthLabel(r.k)}</td><td class="num">${inr(r.income)}</td><td class="num">${inr(r.spent)}</td><td class="num" style="color:var(--${r.saved<0?'bad':'good'})">${inr(r.saved)}</td><td class="num">${inr(r.bal)}</td><td><button class="lnk" data-edit="${r.k}">Edit</button><button class="x" data-del="${r.k}" aria-label="Delete ${monthLabel(r.k)}">×</button></td></tr>`).join('');
+  const plan=calc(profile).surplus;
+  el.innerHTML=`
+    <div class="tiles" style="margin:14px 0">
+      <div class="tile"><div class="l">Saved till now</div><div class="v num" style="color:var(--${st.total<0?'bad':'good'})">${inr(st.total)}</div></div>
+      <div class="tile"><div class="l">Money you have now</div><div class="v num">${inr(st.have)}</div></div>
+      <div class="tile"><div class="l">Months tracked</div><div class="v num">${st.rows.length}</div></div>
+      <div class="tile"><div class="l">Average saved a month</div><div class="v num">${inr(st.avg)}</div></div>
+    </div>
+    ${plan>0?`<p class="small muted" style="margin:0 0 12px">Your plan expects ${inr(plan)} a month. ${st.avg>=plan?'You are on or above it.':`You are averaging ${inr(plan-st.avg)} below it.`}</p>`:''}
+    ${st.rows.length>1?monthBars(st.rows):''}
+    <div class="tablewrap" style="margin-top:12px"><table>
+      <thead><tr><th>Month</th><th>Income</th><th>Spent</th><th>Saved</th><th>Balance</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{sel=b.dataset.edit;renderMonths();$('#m-inc').focus()});
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete profile.months[b.dataset.del];save();renderMonths()});
+}
+function touch(){profile.sample=false;$('#sample').hidden=true;save();renderPlan()}
+function renderExp(){
+  const cats=Object.keys(CATS);
+  $('#exprows').innerHTML=profile.expenses.map(e=>`
+    <div class="row" data-id="${e.id}">
+      <input data-f="name" value="${esc(e.name)}" placeholder="Expense name" aria-label="Expense name">
+      <select data-f="cat" aria-label="Category">${cats.map(c=>`<option ${c===e.cat?'selected':''}>${c}</option>`).join('')}</select>
+      <input data-f="amt" type="number" min="0" inputmode="numeric" value="${e.amt}" aria-label="Amount per month">
+      <button class="x" aria-label="Remove expense">×</button>
+    </div>`).join('')||'<p class="muted small">No expenses yet. Add your first one.</p>';
+  $('#exprows').querySelectorAll('.row').forEach(row=>{
+    const e=profile.expenses.find(x=>x.id===row.dataset.id);
+    row.querySelectorAll('[data-f]').forEach(inp=>inp.addEventListener('input',()=>{e[inp.dataset.f]=inp.value;touch()}));
+    row.querySelector('.x').onclick=()=>{profile.expenses=profile.expenses.filter(x=>x!==e);renderExp();touch()};
+  });
+}
+
+function chart(c){
+  const W=640,H=290,L=58,R=12,T=14,B=30,yrs=c.yrs;
+  const pts=[];for(let t=0;t<=yrs;t++)pts.push({t,...c.at(t)});
+  const maxY=Math.max(1,...pts.map(p=>Math.max(p.high,p.invested,p.bank)))*1.05;
+  const sx=t=>L+(W-L-R)*t/yrs, sy=v=>T+(H-T-B)*(1-v/maxY);
+  const line=k=>pts.map((p,i)=>(i?'L':'M')+sx(p.t).toFixed(1)+' '+sy(p[k]).toFixed(1)).join(' ');
+  const band=pts.map((p,i)=>(i?'L':'M')+sx(p.t).toFixed(1)+' '+sy(p.high).toFixed(1)).join(' ')+' '+
+    pts.slice().reverse().map(p=>'L'+sx(p.t).toFixed(1)+' '+sy(p.low).toFixed(1)).join(' ')+' Z';
+  let grid='';
+  for(let i=0;i<=4;i++){const v=maxY*i/4;grid+=`<line x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${compact(v)}</text>`}
+  const step=Math.max(1,Math.ceil(yrs/8));let xl='';
+  for(let t=0;t<=yrs;t+=step)xl+=`<text x="${sx(t)}" y="${H-10}" text-anchor="middle">${t}y</text>`;
+  const last=pts[pts.length-1];
+  return `<svg class="chartbox" viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected growth over ${yrs} years">
+    ${grid}${xl}
+    <path d="${band}" fill="var(--accent)" fill-opacity=".14"/>
+    <path d="${line('bank')}" fill="none" stroke="var(--warn)" stroke-width="2"/>
+    <path d="${line('invested')}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="${line('exp')}" fill="none" stroke="var(--accent)" stroke-width="3"/>
+    <circle cx="${sx(yrs)}" cy="${sy(last.exp)}" r="4.5" fill="var(--accent)"/>
+  </svg>
+  <div class="keys">
+    <span><i style="background:var(--accent)"></i>Expected</span>
+    <span><i style="background:var(--accent);opacity:.3;height:8px"></i>Low to high range</span>
+    <span><i style="background:var(--muted)"></i>Money you put in</span>
+    <span><i style="background:var(--warn)"></i>Savings account (${SAVINGS_RATE}%)</span>
+  </div>`;
+}
+
+function renderPlan(){
+  const c=calc(profile), el=$('#plan');
+  const end=c.at(c.yrs);
+  let head;
+  if(!c.income){head=`<div class="note">Enter your monthly income to see a plan.</div>`}
+  else if(c.surplus<=0){head=`<div class="note" style="border-color:var(--bad)">Your expenses are ${inr(-c.surplus)} above your income each month, so there is nothing to invest yet. The cuts below are the place to start.</div>`}
+  else if(c.rate<20){head=`<div class="note">You keep ${c.rate.toFixed(0)}% of your income. A common target is 20% or more. ${c.cutTotal>0?`Trimming the categories below would free up about ${inr(c.cutTotal)} a month.`:''}</div>`}
+  else{head=`<div class="note good">You keep ${c.rate.toFixed(0)}% of your income, which meets the usual 20% target.</div>`}
+  const mixBar=c.parts.filter(a=>a.pct>0).map(a=>`<i style="width:${a.pct}%;background:var(${ASSETS[a.k].col})" title="${ASSETS[a.k].name}"></i>`).join('');
+  const legend=c.parts.filter(a=>a.pct>0).map(a=>`<div><span class="dot" style="background:var(${ASSETS[a.k].col})"></span><span>${ASSETS[a.k].name}</span><b class="num">${inr(a.amt)} <span class="muted" style="font-weight:400">· ${a.pct}%</span></b></div>`).join('');
+  const rows=c.parts.filter(a=>a.pct>0).map(a=>{
+    const A=ASSETS[a.k];
+    return `<tr><td>${A.name.split(' (')[0]}</td><td class="num">${A.low}% to ${A.high}%</td><td class="num">${A.exp}%</td><td class="num">${compact(fv(a.amt,A.exp,c.yrs))}</td></tr>`}).join('');
+  const efBlock=c.efGap>0
+    ?`<p style="margin:0 0 6px">Build an emergency fund of <b>${inr(c.efTarget)}</b> (6 months of expenses). You are ${inr(c.efGap)} short.</p>
+      <p class="muted small" style="margin:0">${c.toEF>0?`Put ${inr(c.toEF)} a month into a liquid fund or high-interest savings account. At that pace it is full in about ${c.efMonths} month${c.efMonths>1?'s':''}, and the rest of your surplus goes to investing.`:'Once you have a surplus, 40% of it goes here until the fund is full.'}</p>`
+    :`<p style="margin:0">Your emergency fund covers 6 months of expenses (${inr(c.efTarget)}). Your whole surplus can go to investing.</p>`;
+  const cutBlock=c.cuts.length
+    ?`<ul class="tips">${c.cuts.map(x=>`<li><b>${x.cat}</b>: you spend ${inr(x.spend)} (${x.pct.toFixed(0)}% of income) against a guide of ${x.bench}%. Bringing it to ${inr(x.limit)} saves ${inr(x.save)} a month.</li>`).join('')}</ul>
+      <p class="muted small" style="margin:8px 0 0">Guides are rules of thumb, not rules. Insurance and loan EMIs are not flagged.</p>`
+    :`<p style="margin:0" class="muted">No category is far above the usual share of income. Nothing to trim right now.</p>`;
+  el.innerHTML=`
+  <section class="card" aria-labelledby="h-sum">
+    <h2 id="h-sum">Your month</h2>
+    <div class="tiles" style="margin:12px 0">
+      <div class="tile"><div class="l">Income</div><div class="v num">${inr(c.income)}</div></div>
+      <div class="tile"><div class="l">Expenses</div><div class="v num">${inr(c.exp)}</div></div>
+      <div class="tile"><div class="l">Left over</div><div class="v num" style="color:var(--${c.surplus<0?'bad':'good'})">${inr(c.surplus)}</div></div>
+      <div class="tile"><div class="l">Saved</div><div class="v num">${c.rate.toFixed(0)}%</div></div>
+    </div>
+    ${head}
+  </section>
+  <section class="card" aria-labelledby="h-where">
+    <h2 id="h-where">How much to save and where</h2>
+    <div style="margin:12px 0">${efBlock}</div>
+    ${c.toInvest>0?`<p style="margin:14px 0 10px"><b>${inr(c.toInvest)}</b> a month to invest, split for a <b>${RISK[profile.risk][0].toLowerCase()}</b> approach:</p>
+    <div class="bar" aria-hidden="true">${mixBar}</div><div class="legend">${legend}</div>`:''}
+  </section>
+  ${c.toInvest>0?`<section class="card" aria-labelledby="h-grow">
+    <h2 id="h-grow">What it could grow to in ${c.yrs} year${c.yrs>1?'s':''}</h2>
+    <div class="tiles" style="margin:12px 0">
+      <div class="tile" style="grid-column:span 2"><div class="l">Expected value</div><div class="v num" style="color:var(--accent)">${compact(end.exp)}</div></div>
+      <div class="tile"><div class="l">You put in</div><div class="v num">${compact(end.invested)}</div></div>
+      <div class="tile"><div class="l">Expected gain</div><div class="v num">${compact(end.exp-end.invested)}</div></div>
+    </div>
+    ${chart(c)}
+    <p class="small" style="margin:12px 0 0">Range: <b class="num">${compact(end.low)}</b> in a weak market to <b class="num">${compact(end.high)}</b> in a strong one. A savings account would reach <b class="num">${compact(end.bank)}</b>.</p>
+    <div class="tablewrap" style="margin-top:12px"><table>
+      <thead><tr><th>Investment</th><th>Yearly range</th><th>Expected</th><th>Value in ${c.yrs}y</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="muted small" style="margin:12px 0 0">Blended expected return: <b class="num">${c.blended.toFixed(1)}%</b> a year. Returns are assumptions based on long-run Indian averages, not promises. Equity can fall sharply in any single year, and these figures ignore tax and inflation. SpendWise is a planning aid, not investment advice.</p>
+  </section>`:''}
+  <section class="card" aria-labelledby="h-cut">
+    <h2 id="h-cut">Where you could spend less</h2>
+    <div style="margin-top:8px">${cutBlock}</div>
+  </section>`;
+}
+
+/* boot */
+(function(){
+  const s=store.get('sw_session');
+  if(s&&users()[s])openApp(s);else showAuth();
+})();
+</script>
